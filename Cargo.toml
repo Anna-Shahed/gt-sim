@@ -1,0 +1,62 @@
+
+[workspace]
+resolver = "2"
+members = [
+    "crates/gt-core",
+    "crates/gt-cli",
+    "crates/gt-gui",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["gt-sim contributors"]
+repository = "https://github.com/Anna-Shahed/gt-sim"
+
+[workspace.dependencies]
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Error handling
+thiserror = "2.0"
+
+# Numerical computing
+nalgebra = { version = "0.34", features = ["serde-serialize"] }
+ndarray = { version = "0.16", features = ["serde"] }
+
+# Random number generation
+rand = "0.9"
+rand_chacha = "0.9"
+
+# Parallel computation
+rayon = "1.10"
+
+# Graph structures
+petgraph = "0.8"
+
+# Logging and diagnostics
+tracing = "0.1"
+
+# Testing
+proptest = "1.6"
+
+# Benchmarking
+criterion = "0.7"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = "warn"
+pedantic = "warn"
+
+[profile.dev]
+opt-level = 0
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
