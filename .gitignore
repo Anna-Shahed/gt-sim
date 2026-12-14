@@ -1,0 +1,31 @@
+
+# Rust build output
+/target/
+**/target/
+
+# Rust analyzer
+rust-project.json
+
+# IDE settings
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.bak
+
+# Profiling and benchmark output
+criterion/
+prof/
+perf.data
