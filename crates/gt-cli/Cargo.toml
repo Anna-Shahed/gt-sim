@@ -1,0 +1,11 @@
+[package]
+name = "gt-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+gt-core = { path = "../gt-core" }
+
+[lints]
+workspace = true
