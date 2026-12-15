@@ -1,3 +1,4 @@
+
 use eframe::egui;
 
 use gt_core::{
@@ -17,19 +18,9 @@ use gt_core::{
 // ------------------------------------------------------------
 
 /// Constructs the example Prisoner's Dilemma game.
-///
-/// The underlying game engine is not restricted to two players.
-/// This is simply the first example displayed by the GUI.
 fn build_prisoners_dilemma() -> NormalFormGame {
-    let player_one = Player::new(
-        PlayerId::new(1),
-        "Player 01",
-    );
-
-    let player_two = Player::new(
-        PlayerId::new(2),
-        "Player 02",
-    );
+    let player_one = Player::new(PlayerId::new(1), "Player 01");
+    let player_two = Player::new(PlayerId::new(2), "Player 02");
 
     let cooperate_one = Action::with_description(
         ActionId::new(1),
@@ -55,23 +46,13 @@ fn build_prisoners_dilemma() -> NormalFormGame {
         "Choose not to cooperate with the other player.",
     );
 
-    let players = vec![
-        player_one,
-        player_two,
-    ];
+    let players = vec![player_one, player_two];
 
     let actions_by_player = vec![
-        vec![
-            cooperate_one.clone(),
-            defect_one.clone(),
-        ],
-        vec![
-            cooperate_two.clone(),
-            defect_two.clone(),
-        ],
+        vec![cooperate_one.clone(), defect_one.clone()],
+        vec![cooperate_two.clone(), defect_two.clone()],
     ];
 
-    // Both players cooperate: (3, 3).
     let both_cooperate = PayoffEntry::new(
         ActionProfile::new(vec![
             cooperate_one.id(),
@@ -83,7 +64,6 @@ fn build_prisoners_dilemma() -> NormalFormGame {
         ],
     );
 
-    // Player 01 cooperates, Player 02 defects: (0, 5).
     let first_cooperates = PayoffEntry::new(
         ActionProfile::new(vec![
             cooperate_one.id(),
@@ -95,7 +75,6 @@ fn build_prisoners_dilemma() -> NormalFormGame {
         ],
     );
 
-    // Player 01 defects, Player 02 cooperates: (5, 0).
     let second_cooperates = PayoffEntry::new(
         ActionProfile::new(vec![
             defect_one.id(),
@@ -107,7 +86,6 @@ fn build_prisoners_dilemma() -> NormalFormGame {
         ],
     );
 
-    // Both players defect: (1, 1).
     let both_defect = PayoffEntry::new(
         ActionProfile::new(vec![
             defect_one.id(),
@@ -141,8 +119,6 @@ fn build_prisoners_dilemma() -> NormalFormGame {
 /// The main gt-sim desktop application.
 struct GtSimApp {
     game: NormalFormGame,
-
-    /// Index of the selected action for each player.
     selected_actions: [usize; 2],
 }
 
@@ -177,27 +153,26 @@ fn main() -> eframe::Result {
 }
 
 // ------------------------------------------------------------
-// APPLICATION UPDATE
+// APPLICATION UI — EFRAME 0.38
 // ------------------------------------------------------------
 
 impl eframe::App for GtSimApp {
-    fn update(
+    fn ui(
         &mut self,
-        context: &egui::Context,
+        ui: &mut egui::Ui,
         _frame: &mut eframe::Frame,
     ) {
-        context.set_visuals(egui::Visuals::dark());
+        ui.ctx().set_visuals(egui::Visuals::dark());
 
-        // Left navigation panel.
-        egui::SidePanel::left("navigation")
-            .exact_width(220.0)
-            .show(context, |ui| {
+        egui::Panel::left("navigation")
+            .exact_size(220.0)
+            .resizable(false)
+            .show(ui, |ui| {
                 render_sidebar(ui);
             });
 
-        // Main application workspace.
         egui::CentralPanel::default()
-            .show(context, |ui| {
+            .show(ui, |ui| {
                 render_main_panel(
                     ui,
                     &self.game,
@@ -237,10 +212,7 @@ fn render_sidebar(ui: &mut egui::Ui) {
 
     ui.add_space(8.0);
 
-    ui.selectable_label(
-        true,
-        "  Laboratory",
-    );
+    ui.selectable_label(true, "  Laboratory");
 
     ui.add_space(8.0);
 
@@ -258,9 +230,7 @@ fn render_sidebar(ui: &mut egui::Ui) {
     ui.label("  Results");
 
     ui.add_space(24.0);
-
     ui.separator();
-
     ui.add_space(12.0);
 
     ui.label(
@@ -282,9 +252,7 @@ fn render_sidebar(ui: &mut egui::Ui) {
     ui.label("4 payoff profiles");
 
     ui.add_space(20.0);
-
     ui.separator();
-
     ui.add_space(8.0);
 
     ui.label(
@@ -322,10 +290,7 @@ fn render_main_panel(
     );
 
     ui.add_space(20.0);
-
     ui.separator();
-
-    // Game information.
     ui.add_space(12.0);
 
     ui.heading(game.name());
@@ -336,9 +301,8 @@ fn render_main_panel(
 
     ui.add_space(20.0);
 
-    // Action selection.
+    // Player decisions.
     ui.heading("01  |  Player decisions");
-
     ui.add_space(8.0);
 
     let player_one_actions = game
@@ -404,12 +368,10 @@ fn render_main_panel(
     });
 
     ui.add_space(24.0);
-
     ui.separator();
-
-    // Payoff matrix.
     ui.add_space(16.0);
 
+    // Payoff matrix.
     ui.heading("02  |  Payoff matrix");
 
     ui.label(
@@ -421,12 +383,10 @@ fn render_main_panel(
     render_payoff_matrix(ui, game);
 
     ui.add_space(24.0);
-
     ui.separator();
-
-    // Evaluate the selected profile.
     ui.add_space(16.0);
 
+    // Simulation outcome.
     ui.heading("03  |  Simulation outcome");
 
     let selected_profile = ActionProfile::new(vec![
@@ -480,12 +440,12 @@ fn render_main_panel(
     let player_two_action =
         player_two_actions[selected_actions[1]].name();
 
-    let interpretation = interpret_outcome(
-        player_one_action,
-        player_two_action,
+    ui.label(
+        interpret_outcome(
+            player_one_action,
+            player_two_action,
+        ),
     );
-
-    ui.label(interpretation);
 
     ui.add_space(20.0);
 
