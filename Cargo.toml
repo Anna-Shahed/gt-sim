@@ -1,4 +1,3 @@
-
 [workspace]
 resolver = "2"
 members = [
@@ -38,6 +37,9 @@ petgraph = "0.8"
 
 # Logging and diagnostics
 tracing = "0.1"
+
+# GUI
+eframe = "0.38.0"
 
 # Testing
 proptest = "1.6"
