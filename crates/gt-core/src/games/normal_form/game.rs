@@ -1,208 +1,134 @@
-use std::collections::{HashMap, HashSet};
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-use serde::{Deserialize, Serialize};
+    use crate::ids::{ActionId, GameId, PlayerId};
 
-use crate::actions::Action;
-use crate::games::normal_form::error::GameError;
-use crate::games::normal_form::payoff_table::PayoffEntry;
-use crate::games::normal_form::profile::ActionProfile;
-use crate::ids::{GameId, PlayerId};
-use crate::players::Player;
-use crate::math::Payoff;
+    fn build_test_game(
+        entries: Vec<PayoffEntry>,
+    ) -> Result<NormalFormGame, GameError> {
+        let players = vec![
+            Player::new(PlayerId::new(1), "Player 01"),
+            Player::new(PlayerId::new(2), "Player 02"),
+        ];
 
-/// Represents a finite normal-form strategic game.
-///
-/// Each player has an action set, and every possible action profile
-/// has an associated payoff for every player.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct NormalFormGame {
-    id: GameId,
-    name: String,
-    players: Vec<Player>,
-    actions_by_player: Vec<Vec<Action>>,
-    payoff_table: HashMap<ActionProfile, Vec<Payoff>>,
-}
+        let actions_by_player = vec![
+            vec![
+                Action::new(ActionId::new(1), "Cooperate"),
+                Action::new(ActionId::new(2), "Defect"),
+            ],
+            vec![
+                Action::new(ActionId::new(3), "Cooperate"),
+                Action::new(ActionId::new(4), "Defect"),
+            ],
+        ];
 
-impl NormalFormGame {
-    /// Creates and validates a normal-form game.
-    pub fn new(
-        id: GameId,
-        name: impl Into<String>,
-        players: Vec<Player>,
-        actions_by_player: Vec<Vec<Action>>,
-        payoff_entries: Vec<PayoffEntry>,
-    ) -> Result<Self, GameError> {
-        let name = name.into();
-
-        if name.trim().is_empty() {
-            return Err(GameError::EmptyName {
-                kind: "game",
-            });
-        }
-
-        if players.is_empty() {
-            return Err(GameError::NoPlayers);
-        }
-
-        if actions_by_player.len() != players.len() {
-            return Err(GameError::PlayerActionSetCountMismatch {
-                expected: players.len(),
-                actual: actions_by_player.len(),
-            });
-        }
-
-        let mut player_ids = HashSet::new();
-
-        for player in &players {
-            if player.name().trim().is_empty() {
-                return Err(GameError::EmptyName {
-                    kind: "player",
-                });
-            }
-
-            if !player_ids.insert(player.id()) {
-                return Err(GameError::DuplicatePlayerId {
-                    id: player.id().value(),
-                });
-            }
-        }
-
-        let mut action_ids = HashSet::new();
-
-        for (player_index, actions) in
-            actions_by_player.iter().enumerate()
-        {
-            if actions.is_empty() {
-                return Err(GameError::PlayerHasNoActions {
-                    player_index,
-                });
-            }
-
-            for action in actions {
-                if action.name().trim().is_empty() {
-                    return Err(GameError::EmptyName {
-                        kind: "action",
-                    });
-                }
-
-                if !action_ids.insert(action.id()) {
-                    return Err(GameError::DuplicateActionId {
-                        id: action.id().value(),
-                    });
-                }
-            }
-        }
-
-        // Calculate the number of possible action profiles.
-        let expected_profiles = actions_by_player
-            .iter()
-            .try_fold(1usize, |total, actions| {
-                total.checked_mul(actions.len())
-            })
-            .ok_or(GameError::ProfileCountOverflow)?;
-
-        let mut payoff_table = HashMap::new();
-
-        for entry in payoff_entries {
-            let profile = entry.profile();
-            let payoffs = entry.payoffs();
-
-            if profile.len() != players.len() {
-                return Err(GameError::InvalidProfileLength {
-                    expected: players.len(),
-                    actual: profile.len(),
-                });
-            }
-
-            for (player_index, action_id) in
-                profile.actions().iter().enumerate()
-            {
-                let action_exists = actions_by_player[player_index]
-                    .iter()
-                    .any(|action| action.id() == *action_id);
-
-                if !action_exists {
-                    return Err(GameError::InvalidProfileAction {
-                        player_index,
-                        action_id: action_id.value(),
-                    });
-                }
-            }
-
-            if payoffs.len() != players.len() {
-                return Err(GameError::PayoffCountMismatch {
-                    expected: players.len(),
-                    actual: payoffs.len(),
-                });
-            }
-
-            if payoff_table
-                .insert(profile.clone(), payoffs.to_vec())
-                .is_some()
-            {
-                return Err(GameError::DuplicateProfile);
-            }
-        }
-
-        if payoff_table.len() != expected_profiles {
-            return Err(GameError::IncompletePayoffTable {
-                expected: expected_profiles,
-                actual: payoff_table.len(),
-            });
-        }
-
-        Ok(Self {
-            id,
-            name,
+        NormalFormGame::new(
+            GameId::new(1),
+            "Test Game",
             players,
             actions_by_player,
-            payoff_table,
-        })
+            entries,
+        )
     }
 
-    /// Returns the game identifier.
-    pub fn id(&self) -> GameId {
-        self.id
+    fn valid_entries() -> Vec<PayoffEntry> {
+        vec![
+            PayoffEntry::new(
+                ActionProfile::new(vec![
+                    ActionId::new(1),
+                    ActionId::new(3),
+                ]),
+                vec![
+                    Payoff::new(3.0).unwrap(),
+                    Payoff::new(3.0).unwrap(),
+                ],
+            ),
+            PayoffEntry::new(
+                ActionProfile::new(vec![
+                    ActionId::new(1),
+                    ActionId::new(4),
+                ]),
+                vec![
+                    Payoff::new(0.0).unwrap(),
+                    Payoff::new(5.0).unwrap(),
+                ],
+            ),
+            PayoffEntry::new(
+                ActionProfile::new(vec![
+                    ActionId::new(2),
+                    ActionId::new(3),
+                ]),
+                vec![
+                    Payoff::new(5.0).unwrap(),
+                    Payoff::new(0.0).unwrap(),
+                ],
+            ),
+            PayoffEntry::new(
+                ActionProfile::new(vec![
+                    ActionId::new(2),
+                    ActionId::new(4),
+                ]),
+                vec![
+                    Payoff::new(1.0).unwrap(),
+                    Payoff::new(1.0).unwrap(),
+                ],
+            ),
+        ]
     }
 
-    /// Returns the game name.
-    pub fn name(&self) -> &str {
-        &self.name
+    #[test]
+    fn valid_game_can_be_created() {
+        let game = build_test_game(valid_entries()).unwrap();
+
+        assert_eq!(game.player_count(), 2);
+        assert_eq!(game.payoff_entry_count(), 4);
+        assert_eq!(game.name(), "Test Game");
     }
 
-    /// Returns all players.
-    pub fn players(&self) -> &[Player] {
-        &self.players
+    #[test]
+    fn game_evaluates_payoffs_correctly() {
+        let game = build_test_game(valid_entries()).unwrap();
+
+        let profile = ActionProfile::new(vec![
+            ActionId::new(2),
+            ActionId::new(4),
+        ]);
+
+        let payoffs = game.evaluate(&profile).unwrap();
+
+        assert_eq!(payoffs[0].value(), 1.0);
+        assert_eq!(payoffs[1].value(), 1.0);
     }
 
-    /// Returns the action set for a player by index.
-    pub fn actions_for_player(
-        &self,
-        player_index: usize,
-    ) -> Option<&[Action]> {
-        self.actions_by_player
-            .get(player_index)
-            .map(Vec::as_slice)
+    #[test]
+    fn incomplete_payoff_table_is_rejected() {
+        let mut entries = valid_entries();
+
+        entries.pop();
+
+        let result = build_test_game(entries);
+
+        assert!(matches!(
+            result,
+            Err(GameError::IncompletePayoffTable {
+                expected: 4,
+                actual: 3,
+            })
+        ));
     }
 
-    /// Returns the number of players.
-    pub fn player_count(&self) -> usize {
-        self.players.len()
-    }
+    #[test]
+    fn duplicate_profiles_are_rejected() {
+        let mut entries = valid_entries();
 
-    /// Returns the number of payoff entries.
-    pub fn payoff_entry_count(&self) -> usize {
-        self.payoff_table.len()
-    }
+        entries.push(entries[0].clone());
 
-    /// Evaluates an action profile and returns its payoff vector.
-    pub fn evaluate(
-        &self,
-        profile: &ActionProfile,
-    ) -> Result<&[Payoff], GameError> {
-        self.payoff_table
-            .get(profile)
-            .map(Vec::as_slice)
-            .ok_or(GameError::ProfileNotFound)
+        let result = build_test_game(entries);
+
+        assert_eq!(
+            result.unwrap_err(),
+            GameError::DuplicateProfile
+        );
     }
 }
