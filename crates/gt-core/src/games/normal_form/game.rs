@@ -1,3 +1,4 @@
+
 use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
@@ -12,6 +13,7 @@ use crate::ids::GameId;
 use crate::math::Payoff;
 use crate::players::Player;
 
+/// A finite normal-form game with a complete payoff table.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NormalFormGame {
     id: GameId,
@@ -22,6 +24,12 @@ pub struct NormalFormGame {
 }
 
 impl NormalFormGame {
+    /// Creates a normal-form game after validating its structure.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the game has invalid players, actions,
+    /// profiles, or an incomplete payoff table.
     pub fn new(
         id: GameId,
         name: impl Into<String>,
@@ -143,28 +151,37 @@ impl NormalFormGame {
         })
     }
 
+    #[must_use]
     pub const fn id(&self) -> GameId {
         self.id
     }
 
+    #[must_use]
     pub fn name(&self) -> &str {
         &self.name
     }
 
+    #[must_use]
     pub fn player_count(&self) -> usize {
         self.players.len()
     }
 
+    #[must_use]
     pub fn payoff_entry_count(&self) -> usize {
         self.payoff_entries.len()
     }
 
+    #[must_use]
     pub fn actions_for_player(&self, player_index: usize) -> Option<&[Action]> {
-        self.actions_by_player
-            .get(player_index)
-            .map(Vec::as_slice)
+        self.actions_by_player.get(player_index).map(Vec::as_slice)
     }
 
+    /// Evaluates an action profile and returns its payoffs.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the profile has an invalid length,
+    /// contains an unavailable action, or has no payoff entry.
     pub fn evaluate(
         &self,
         profile: &ActionProfile,
@@ -197,6 +214,7 @@ impl NormalFormGame {
             .ok_or(GameError::ProfileNotFound)
     }
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;
