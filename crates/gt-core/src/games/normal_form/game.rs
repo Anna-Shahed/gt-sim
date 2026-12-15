@@ -8,35 +8,24 @@ use crate::games::normal_form::{
     GameError,
     PayoffEntry,
 };
-use crate::ids::{ActionId, GameId};
+use crate::ids::GameId;
 use crate::math::Payoff;
 use crate::players::Player;
 
-/// Represents a finite normal-form strategic game.
-///
-/// Each player has a finite set of available actions. Every possible
-/// combination of actions must have an associated payoff vector.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NormalFormGame {
     id: GameId,
     name: String,
-    players: Vec<crate::players::Player>,
+    players: Vec<Player>,
     actions_by_player: Vec<Vec<Action>>,
     payoff_entries: HashMap<ActionProfile, Vec<Payoff>>,
 }
 
 impl NormalFormGame {
-    /// Creates and validates a normal-form game.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if names, identifiers, action sets, payoff
-    /// vectors, or action profiles are invalid, or if the payoff
-    /// table is incomplete.
     pub fn new(
         id: GameId,
         name: impl Into<String>,
-        players: Vec<crate::players::Player>,
+        players: Vec<Player>,
         actions_by_player: Vec<Vec<Action>>,
         entries: Vec<PayoffEntry>,
     ) -> Result<Self, GameError> {
@@ -76,9 +65,7 @@ impl NormalFormGame {
 
         for (player_index, actions) in actions_by_player.iter().enumerate() {
             if actions.is_empty() {
-                return Err(GameError::PlayerHasNoActions {
-                    player_index,
-                });
+                return Err(GameError::PlayerHasNoActions { player_index });
             }
 
             expected_profiles = expected_profiles
@@ -156,47 +143,28 @@ impl NormalFormGame {
         })
     }
 
-    /// Returns the game's identifier.
-    #[must_use]
     pub const fn id(&self) -> GameId {
         self.id
     }
 
-    /// Returns the game's name.
-    #[must_use]
     pub fn name(&self) -> &str {
         &self.name
     }
 
-    /// Returns the number of players.
-    #[must_use]
     pub fn player_count(&self) -> usize {
         self.players.len()
     }
 
-    /// Returns the number of payoff entries.
-    #[must_use]
     pub fn payoff_entry_count(&self) -> usize {
         self.payoff_entries.len()
     }
 
-    /// Returns the players' available actions.
-    #[must_use]
-    pub fn actions_for_player(
-        &self,
-        player_index: usize,
-    ) -> Option<&[Action]> {
+    pub fn actions_for_player(&self, player_index: usize) -> Option<&[Action]> {
         self.actions_by_player
             .get(player_index)
             .map(Vec::as_slice)
     }
 
-    /// Evaluates an action profile and returns its payoff vector.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if the profile has the wrong number of
-    /// actions, contains an unavailable action, or has no payoff entry.
     pub fn evaluate(
         &self,
         profile: &ActionProfile,
